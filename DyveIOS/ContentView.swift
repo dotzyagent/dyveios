@@ -246,7 +246,7 @@ import UIKit
                 "shortcuts": "shortcuts://",
             ]
             if let u = apps[name] { open(u, name) }
-            else { open("shortcuts://run-shortcut?name=\(enc(name))", "shortcut \(name)") }
+            else { speak("i heard \(cmd). try help") }
         } else if cmd.hasPrefix("run shortcut ") {
             let name = String(cmd.dropFirst(13))
             open("shortcuts://run-shortcut?name=\(enc(name))", "shortcut \(name)")
