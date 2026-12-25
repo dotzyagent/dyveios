@@ -2,11 +2,15 @@ name: build dyveios ipa
 on: [workflow_dispatch, push]
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-18, macos-15, macos-15-intel, macos-14]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: DyveIOS-unsigned-ipa
+          name: DyveIOS-unsigned-ipa-${{ matrix.os }}
           path: DyveIOS.ipa
