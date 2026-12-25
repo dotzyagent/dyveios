@@ -2,7 +2,7 @@ name: build dyveios ipa
 on: [workflow_dispatch, push]
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && bash ci/build.sh
