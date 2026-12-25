@@ -139,7 +139,7 @@ struct ContentView: View {
             VStack(spacing: 18) {
                 Text("★").font(.system(size: 76)).foregroundStyle(.blue)
                 Text("dyveios").font(.largeTitle.bold()).foregroundStyle(.white)
-                Text("v0.1 build 1 · dotzy voice control").font(.caption).foregroundStyle(.gray)
+                Text("v0.1 build 2 · dotzy voice control").font(.caption).foregroundStyle(.gray)
                 Text(dyve.heard.isEmpty ? "…" : dyve.heard).foregroundStyle(.purple).multilineTextAlignment(.center)
                 Text(dyve.reply).foregroundStyle(.white).multilineTextAlignment(.center)
                 Button(action: dyve.toggle) {
