@@ -1,0 +1,12 @@
+name: build dyveios ipa
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && bash ci/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DyveIOS-unsigned-ipa
+          path: DyveIOS.ipa
