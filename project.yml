@@ -18,12 +18,12 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSMicrophoneUsageDescription: DyveIOS listens when you tap the mic so Dotzy can hear commands.
         NSSpeechRecognitionUsageDescription: DyveIOS turns your voice into commands on this iPhone.
-        LSApplicationQueriesSchemes: [youtube, spotify, instagram, snssdk1233, roblox, shortcuts, App-prefs]
+        LSApplicationQueriesSchemes: [youtube, spotify, instagram, snssdk1233, roblox, shortcuts, App-prefs, whatsapp, tg, discord, twitter, github, chatgpt, claude, googlegemini, googlegmail, googledrive, googledocs, googlecalendar, calshow, weather, shoebox, x-apple-health, com.apple.home, mobilenotes, photos-redirect, clock-alarm, shareddocuments, music, camera]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ghostmox.dyveios
         MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "3"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
