@@ -338,10 +338,10 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             LinearGradient(colors: [Color(red: 0.62, green: 0.85, blue: 1), Color(red: 0.88, green: 0.95, blue: 1), .white, Color(red: 0.9, green: 0.96, blue: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(); RadialGradient(colors: [blue.opacity(0.28), .clear], center: .top, startRadius: 10, endRadius: 380).ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    orb; header; modePicker; statusPill; VStack(spacing: 18) { transcriptCard; chipGrid; logList; if mode == .dyving { micRing } else { typedRow } }.padding(18).background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 32)).overlay(RoundedRectangle(cornerRadius: 32).stroke(.white.opacity(0.14), lineWidth: 1))
-                    Text(mode == .dyving ? "DYVING: hey dyve open youtube - hey dyve (then a command) - open whatsapp - search cats" : "TEXT: open youtube - open whatsapp - search cats - flashlight on - what time is it")
+                    orb; header; modePicker; VStack(spacing: 18) { if mode == .dyving { micRing } else { typedRow } }.padding(18).background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 32)).overlay(RoundedRectangle(cornerRadius: 32).stroke(.white.opacity(0.14), lineWidth: 1))
+                    EmptyView()
                         .font(.caption2).foregroundStyle(blue.opacity(0.8)).multilineTextAlignment(.center)
-                    Text("dyveios opens apps directly - no shortcut fallback for app opening. ios blocks normal apps from tapping inside other apps.")
+                    EmptyView()
                         .font(.caption2).foregroundStyle(blue.opacity(0.75)).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 36)
@@ -353,10 +353,10 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { spin = true }
         }
     }
-    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : Color(red: 0.02, green: 0.12, blue: 0.35).opacity(0.7)) } }; private var header: some View {
+    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)) } }; private var header: some View {
         VStack(spacing: 6) {
             Text("Welcome to DyveIOS").font(.system(size: 30, weight: .semibold, design: .rounded)).tracking(0.5).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
-            Text("DYVE - TEXT BY DEFAULT - DYVING FOR VOICE").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
+            EmptyView()
         }
     }
     private var orb: some View {
@@ -394,7 +394,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
                         .font(.system(size: 30, weight: .light)).foregroundStyle(.white)
                 }
             }.buttonStyle(.plain).accessibilityLabel(on ? "Stop wake word" : "Start wake word")
-            Text(on ? "tap stop to disable wake word" : "tap mic say hey dyve open youtube")
+            EmptyView()
                 .font(.caption).foregroundStyle(.white.opacity(0.45))
         }
     }
@@ -429,7 +429,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
     }
     private var typedRow: some View {
         HStack(spacing: 10) {
-            TextField("type a command: open youtube", text: $typed)
+            TextField("", text: $typed)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().foregroundStyle(.white)
                 .padding(.horizontal, 16).padding(.vertical, 13)
                 .background(.white.opacity(0.05), in: Capsule())
