@@ -27,7 +27,7 @@ import UIKit
     private var wakeEnabled = false
     private var restartWork: DispatchWorkItem?
     private var ignoreUntil = Date.distantPast
-    private var lastSpoken = ""    private var lang = "it"    private var pendingWork: DispatchWorkItem?    private var pendingCommand = ""
+    private var lastSpoken = "";    private var lang = "it";    private var pendingWork: DispatchWorkItem?;    private var pendingCommand = ""
 
     override init() {
         super.init()
@@ -76,7 +76,7 @@ import UIKit
         pauseRecognition()
         let session = AVAudioSession.sharedInstance()
         do { try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .duckOthers, .allowBluetooth]); try session.setActive(true) } catch { fail("audio session: \(error.localizedDescription)"); return }
-        try? session.setActive(true)
+        
         guard let recognizer, recognizer.isAvailable else { fail("riconoscimento vocale non disponibile"); return }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
