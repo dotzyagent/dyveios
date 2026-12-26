@@ -3,23 +3,23 @@ import Speech
 import AVFoundation
 import UIKit
 
-// Dyve v0.5 (build 5) - "hey dyve" wake word while the app is open.
+// Dyve v0.6 (build 6) - italiano it-IT + English fallback commands - "hey dyve" wake word while the app is open.
 // Tap mic to start wake listening, tap again to stop. Recognition
 // restarts continuously: a partial containing "hey dyve" arms Dyve,
 // a final with a command after the wake phrase runs it, and a bare
-// "hey dyve" replies "yes ghostmox" and runs the next final command.
+// "hey dyve" replies "sì, ti ascolto" and runs the next final command.
 // Self-hearing fix: recognition is paused while Dyve speaks and only
 // resumes after speech finishes (plus a short echo guard). Transcripts
 // containing Dyve's own phrases ("i heard", "try help", ...) are ignored,
 // so Dyve can never hear itself and loop.
 @MainActor final class Dyve: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published var heard = ""; @Published var debug = ""
-    @Published var reply = "text mode - type a command below"
+    @Published var reply = "modalità testo - scrivi un comando qui sotto (es. apri whatsapp)"
     @Published var listening = false
     @Published var armed = false; private var lastWakeCommand = ""; private var lastWakeAt = Date.distantPast
     @Published var speaking = false
     @Published var log: [String] = []
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "it-IT")) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US")) ?? SFSpeechRecognizer()
     private var task: SFSpeechRecognitionTask?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private let audio = AVAudioEngine()
@@ -38,15 +38,15 @@ import UIKit
 
     func start() {
         wakeEnabled = true; armed = false; listening = true
-        reply = "listening"; debug = "dyving: requesting permission"
+        reply = "in ascolto: parla in italiano (o in inglese)"; debug = "dyving: requesting permission"
         SFSpeechRecognizer.requestAuthorization { [weak self] st in
             DispatchQueue.main.async {
                 guard let self, self.wakeEnabled else { return }
-                if st != .authorized { self.fail("speech denied"); return }
+                if st != .authorized { self.fail("riconoscimento vocale negato"); return }
                 AVAudioSession.sharedInstance().requestRecordPermission { ok in
                     DispatchQueue.main.async {
                         guard self.wakeEnabled else { return }
-                        ok ? self.begin() : self.fail("microphone denied")
+                        ok ? self.begin() : self.fail("microfono negato")
                     }
                 }
             }
@@ -77,16 +77,16 @@ import UIKit
         let session = AVAudioSession.sharedInstance()
         do { try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .duckOthers, .allowBluetooth]); try session.setActive(true) } catch { fail("audio session: \(error.localizedDescription)"); return }
         try? session.setActive(true)
-        guard let recognizer, recognizer.isAvailable else { fail("recognizer unavailable"); return }
+        guard let recognizer, recognizer.isAvailable else { fail("riconoscimento vocale non disponibile"); return }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
-        req.contextualStrings = ["dyve", "hey dyve", "ghostmox", "youtube", "spotify", "tiktok", "instagram", "whatsapp", "telegram", "discord", "github", "chatgpt", "claude", "gemini", "gmail", "drive", "docs", "calendar", "weather", "wallet", "health", "home", "flashlight", "brightness", "shortcut"]
+        req.contextualStrings = ["dyve", "ehi dyve", "ciao dyve", "hey dyve", "apri", "avvia", "lancia", "vai a", "apri whatsapp", "avvia whatsapp", "lancia whatsapp", "che ore sono", "che giorno è", "batteria", "aiuto", "fermati", "open", "launch", "start", "ghostmox", "youtube", "spotify", "tiktok", "instagram", "whatsapp", "telegram", "discord", "github", "chatgpt", "claude", "gemini", "gmail", "drive", "docs", "calendar", "weather", "wallet", "health", "home", "flashlight", "brightness", "shortcut"]
         request = req
         let input = audio.inputNode
-        let format = input.outputFormat(forBus: 0); guard format.sampleRate > 0 else { fail("microphone format unavailable"); return }
+        let format = input.outputFormat(forBus: 0); guard format.sampleRate > 0 else { fail("formato del microfono non disponibile"); return }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buf, _ in req.append(buf) }
         audio.prepare()
-        do { try audio.start() } catch { fail("microphone failed"); return }
+        do { try audio.start() } catch { fail("microfono non avviato"); return }
         listening = true
         task = recognizer.recognitionTask(with: req) { [weak self] result, error in
             DispatchQueue.main.async {
@@ -96,9 +96,9 @@ import UIKit
                     let raw = result.bestTranscription.formattedString
                     let t = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
                     if self.isSelfEcho(t) { return }
-                    self.heard = raw; self.debug = "heard: \(raw)"
+                    self.heard = raw; self.debug = "sentito: \(raw)"
                     self.handle(t, final: result.isFinal)
-                } else if let error, !self.speaking { self.debug = "recognition error: \(error.localizedDescription)";
+                } else if let error, !self.speaking { self.debug = "errore di riconoscimento: \(error.localizedDescription)";
                     self.restart(after: 0.8)
                 }
             }
@@ -106,13 +106,13 @@ import UIKit
     }
 
     private func isSelfEcho(_ t: String) -> Bool {
-        let own = ["i heard", "try help", "yes ghostmox", "listening for hey dyve", "tap mic say", "say something first"]
+        let own = ["i heard", "try help", "sì, ti ascolto", "listening for hey dyve", "tap mic say", "say something first", "ho sentito", "prova a dire aiuto", "in ascolto", "di prima qualcosa", "apro", "sono le", "oggi è", "batteria al", "torcia accesa", "luminosità"]
         if own.contains(where: { t.contains($0) }) { return true }
         return !lastSpoken.isEmpty && t.count > 8 && lastSpoken.contains(t)
     }
 
     private func wakeTail(_ t: String) -> String? {
-        for w in ["hey dyve", "hey dive", "hey dave", "hey diva", "hi dyve", "a dyve", "hey dyv"] {
+        for w in ["ehi dyve", "ciao dyve", "ei dyve", "hey dyve", "hey dive", "hey dave", "hey diva", "hi dyve", "a dyve", "hey dyv"] {
             if let r = t.range(of: w) {
                 return String(t[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?"))
             }
@@ -120,8 +120,8 @@ import UIKit
         return nil
     }
 
-    private func normalize(_ raw: String) -> String { var s = raw.lowercased(); s = s.replacingOccurrences(of: "’", with: ""); s = s.replacingOccurrences(of: "'", with: ""); s = String(s.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : " " }); let map = ["whats app": "whatsapp", "what sap": "whatsapp", "you tube": "youtube", "tik tok": "tiktok", "insta gram": "instagram", "tele gram": "telegram", "git hub": "github", "chat g p t": "chatgpt", "appstore": "app store", "open up": "open", "please": ""]; for (k, v) in map { s = s.replacingOccurrences(of: k, with: v) }; var words = s.split(separator: " ").map(String.init); if words.first == "the" { words.removeFirst() }; if words.count > 2, words[1] == "the" { words.remove(at: 1) }; if words.last == "app", words.count > 1 { words.removeLast() }; return words.joined(separator: " ") }; private func isImmediateCommand(_ cmd: String) -> Bool { let cmd = normalize(cmd); let apps: Set<String> = ["youtube","spotify","tiktok","instagram","roblox","whatsapp","telegram","discord","x","twitter","github","chatgpt","chat gpt","openai","claude","gemini","gmail","google mail","drive","google drive","docs","google docs","calendar","google calendar","weather","wallet","apple wallet","health","apple health","home","apple home","safari","settings","messages","maps","photos","notes","clock","files","music","camera","mail","app store","shortcuts"]; if cmd.hasPrefix("open ") { return apps.contains(String(cmd.dropFirst(5))) }; if cmd.hasPrefix("launch ") { return apps.contains(String(cmd.dropFirst(7))) }; return cmd.contains("flashlight") || cmd.contains("torch") || cmd == "what time is it" || cmd == "help" }; private func handle(_ t: String, final: Bool) {
-        let t = normalize(t); if t.isEmpty { return }; if let tail = wakeTail(t) { if tail.isEmpty { if final { armed = true; speak("yes ghostmox") } else if !armed { armed = true; reply = "yes ghostmox"; debug = "heard: \(t)" } } else { armed = false; execute(tail) }; return }; if armed { if isImmediateCommand(t) || final { armed = false; execute(t) }; return }; if isImmediateCommand(t) { execute(t); return }; if final, t.hasPrefix("open ") || t.hasPrefix("launch ") || t.hasPrefix("search ") || t.hasPrefix("run shortcut ") { execute(t); return }; if final { restart(after: 0.2) } }; private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; private func restart(after delay: Double) {
+    private func normalize(_ raw: String) -> String { var s = raw.lowercased(); s = s.replacingOccurrences(of: "’", with: ""); s = s.replacingOccurrences(of: "'", with: ""); s = String(s.map { $0.isLetter || $0.isNumber || $0 == " " ? $0 : " " }); let map = ["uatsapp":"whatsapp", "uozzap":"whatsapp", "messaggi":"messages", "foto":"photos", "fotocamera":"camera", "impostazioni":"settings", "mappe":"maps", "musica":"music", "orologio":"clock", "calendario":"calendar", "meteo":"weather", "telefono":"phone", "posta":"mail", "whats app": "whatsapp", "what sap": "whatsapp", "you tube": "youtube", "tik tok": "tiktok", "insta gram": "instagram", "tele gram": "telegram", "git hub": "github", "chat g p t": "chatgpt", "appstore": "app store", "open up": "open", "please": ""]; for (k, v) in map { s = s.replacingOccurrences(of: k, with: v) }; var words = s.split(separator: " ").map(String.init); if words.first == "the" { words.removeFirst() }; if words.count > 2, words[1] == "the" { words.remove(at: 1) }; if words.last == "app", words.count > 1 { words.removeLast() }; return words.joined(separator: " ") }; private func isImmediateCommand(_ cmd: String) -> Bool { let cmd = normalize(cmd); let apps: Set<String> = ["youtube","spotify","tiktok","instagram","roblox","whatsapp","telegram","discord","x","twitter","github","chatgpt","chat gpt","openai","claude","gemini","gmail","google mail","drive","google drive","docs","google docs","calendar","google calendar","weather","wallet","apple wallet","health","apple health","home","apple home","safari","settings","messages","maps","photos","notes","clock","files","music","camera","mail","app store","shortcuts"]; if cmd.hasPrefix("open ") { return apps.contains(String(cmd.dropFirst(5))) }; if cmd.hasPrefix("launch ") { return apps.contains(String(cmd.dropFirst(7))) }; return cmd.contains("flashlight") || cmd.contains("torch") || cmd == "what time is it" || cmd == "help" }; private func handle(_ t: String, final: Bool) {
+        let t = normalize(t); if t.isEmpty { return }; if let tail = wakeTail(t) { if tail.isEmpty { if final { armed = true; speak("sì, ti ascolto") } else if !armed { armed = true; reply = "sì, ti ascolto"; debug = "sentito: \(t)" } } else { armed = false; execute(tail) }; return }; if armed { if isImmediateCommand(t) || final { armed = false; execute(t) }; return }; if isImmediateCommand(t) { execute(t); return }; if final, t.hasPrefix("open ") || t.hasPrefix("launch ") || t.hasPrefix("search ") || t.hasPrefix("run shortcut ") { execute(t); return }; if final { restart(after: 0.2) } }; private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; private func restart(after delay: Double) {
         guard wakeEnabled, !speaking else { return }
         restartWork?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.begin() }
@@ -141,7 +141,7 @@ import UIKit
         ignoreUntil = .distantFuture; DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.speechEnded(s) }
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
         let u = AVSpeechUtterance(string: s)
-        u.voice = AVSpeechSynthesisVoice(language: "en-US")
+        u.voice = AVSpeechSynthesisVoice(language: "it-IT") ?? AVSpeechSynthesisVoice(language: "en-US")
         u.rate = 0.52
         synth.speak(u)
     }
@@ -167,11 +167,11 @@ import UIKit
     // best-effort; the web fallback opens the app or its site.
     private func open(_ url: String, _ label: String) { let parts = url.split(separator: "|").map(String.init); guard let first = parts.first, let u = URL(string: first) else { debug = "error: bad url \(url)"; speak("bad url"); return }; debug = "opening \(label): \(first)"; let fallback: () -> Void = { [weak self] in guard let self else { return }; if parts.count > 1, let f = URL(string: parts[1]) { self.debug = "fallback: \(parts[1])"; UIApplication.shared.open(f, options: [:]) { ok in DispatchQueue.main.async { self.debug = ok ? "opened \(label) via fallback" : "could not open \(label)"; self.speak(ok ? "opening \(label)" : "could not open \(label)") } } } else { self.debug = "could not open \(label)"; self.speak("could not open \(label)") } }; if parts.count > 1, u.scheme != "https", u.scheme != "http", !UIApplication.shared.canOpenURL(u) { fallback(); return }; UIApplication.shared.open(u, options: [:]) { [weak self] ok in DispatchQueue.main.async { guard let self else { return }; if ok { self.debug = "opened \(label)"; self.speak("opening \(label)") } else { self.debug = "scheme failed: \(first)"; fallback() } } } }; func run(_ raw: String) {
         var cmd = normalize(raw)
-        if cmd.hasPrefix("hey dyve ") { cmd = String(cmd.dropFirst(9)) }
+        for w in ["ehi dyve ", "ciao dyve ", "ei dyve ", "hey dyve ", "hi dyve "] where cmd.hasPrefix(w) { cmd = String(cmd.dropFirst(w.count)); break }
         if isSelfEcho(cmd) { return }
         let enc = { (s: String) in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
-        if cmd.hasPrefix("open ") || cmd.hasPrefix("launch ") {
-            let name = normalize(String(cmd.dropFirst(cmd.hasPrefix("launch ") ? 7 : 5)))
+        if ["fermati", "ferma", "basta", "annulla", "stop", "quit", "cancel"].contains(cmd) { stop(); speak("fermato"); return }; let verbs = ["apri ", "avvia ", "lancia ", "vai a ", "vai su ", "accedi a ", "mostrami ", "open ", "launch ", "start ", "go to ", "show me "]; if let verb = verbs.first(where: { cmd.hasPrefix($0) }) {
+            let name = normalize(String(cmd.dropFirst(verb.count)))
             let apps: [String: String] = [
                 "youtube": "youtube://|https://www.youtube.com",
                 "spotify": "spotify://|https://open.spotify.com",
@@ -219,57 +219,57 @@ import UIKit
                 "shortcuts": "shortcuts://",
             ]
             if let u = apps[name] { open(u, name) }
-            else { speak("i heard \(cmd). try help") }
-        } else if cmd.hasPrefix("run shortcut ") {
-            let name = String(cmd.dropFirst(13))
-            open("shortcuts://run-shortcut?name=\(enc(name))", "shortcut \(name)")
-        } else if cmd.hasPrefix("search ") {
-            open("https://duckduckgo.com/?q=\(enc(String(cmd.dropFirst(7))))", "search")
-        } else if cmd.hasPrefix("say ") {
-            speak(String(cmd.dropFirst(4)))
-        } else if cmd.contains("flashlight") || cmd.contains("torch") {
-            torch(on: !cmd.contains("off"))
-        } else if cmd.contains("brightness") {
-            let up = cmd.contains("up") || cmd.contains("max") || cmd.contains("full")
+            else { speak("ho sentito \(cmd). prova a dire aiuto") }
+        } else if cmd.hasPrefix("run shortcut ") || cmd.hasPrefix("esegui scorciatoia ") || cmd.hasPrefix("scorciatoia ") {
+            let name = String(cmd.dropFirst(cmd.hasPrefix("run shortcut ") ? 13 : cmd.hasPrefix("esegui scorciatoia ") ? 19 : 12))
+            open("shortcuts://run-shortcut?name=\(enc(name))", "scorciatoia \(name)")
+        } else if cmd.hasPrefix("search ") || cmd.hasPrefix("cerca ") {
+            open("https://duckduckgo.com/?q=\(enc(String(cmd.dropFirst(cmd.hasPrefix("cerca ") ? 6 : 7))))", "ricerca")
+        } else if cmd.hasPrefix("say ") || cmd.hasPrefix("di ") || cmd.hasPrefix("dì ") || cmd.hasPrefix("ripeti ") {
+            speak(String(cmd.dropFirst(cmd.hasPrefix("ripeti ") ? 7 : cmd.hasPrefix("say ") ? 4 : 3)))
+        } else if cmd.contains("torcia") || cmd.contains("flashlight") || cmd.contains("torch") {
+            torch(on: !cmd.contains("off") && !cmd.contains("spegni"))
+        } else if cmd.contains("luminosità") || cmd.contains("luminosita") || cmd.contains("brightness") {
+            let up = cmd.contains("su") || cmd.contains("massima") || cmd.contains("up") || cmd.contains("max") || cmd.contains("full")
             UIScreen.main.brightness = up ? 1.0 : 0.25
-            speak(up ? "brightness max" : "brightness low")
-        } else if cmd.hasPrefix("copy ") {
-            UIPasteboard.general.string = String(cmd.dropFirst(5))
-            speak("copied")
-        } else if cmd.contains("what time") || cmd == "time" {
-            let f = DateFormatter(); f.timeStyle = .short
-            speak("it is \(f.string(from: Date()))")
-        } else if cmd.contains("what day") || cmd.contains("date") {
-            let f = DateFormatter(); f.dateStyle = .full
-            speak(f.string(from: Date()))
-        } else if cmd.contains("battery") {
+            speak(up ? "luminosità massima" : "luminosità bassa")
+        } else if cmd.hasPrefix("copy ") || cmd.hasPrefix("copia ") {
+            UIPasteboard.general.string = String(cmd.dropFirst(cmd.hasPrefix("copia ") ? 6 : 5))
+            speak("copiato")
+        } else if cmd.contains("che ore") || cmd.contains("che ora") || cmd == "ora" || cmd.contains("what time") || cmd == "time" {
+            let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.timeStyle = .short
+            speak("sono le \(f.string(from: Date()))")
+        } else if cmd.contains("che giorno") || cmd.contains("che data") || cmd.contains("oggi") || cmd.contains("what day") || cmd.contains("date") {
+            let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateStyle = .full
+            speak("oggi è \(f.string(from: Date()))")
+        } else if cmd.contains("batteria") || cmd.contains("battery") {
             UIDevice.current.isBatteryMonitoringEnabled = true
-            speak("battery \(Int(UIDevice.current.batteryLevel * 100)) percent")
-        } else if cmd.contains("hello") || cmd.contains("hi dyve") {
-            speak("hello ghostmox")
-        } else if cmd == "help" {
-            speak("try: hey dyve open youtube, hey dyve then a command, open whatsapp, open telegram, open discord, open x, open github, open chatgpt, open claude, open gemini, open gmail, open drive, open docs, open calendar, open weather, open wallet, open health, open home, search cats, flashlight on, what time is it, run shortcut name")
+            speak(UIDevice.current.batteryLevel < 0 ? "batteria non disponibile" : "batteria al \(Int(UIDevice.current.batteryLevel * 100)) per cento")
+        } else if cmd.contains("ciao") || cmd.contains("buongiorno") || cmd.contains("hello") || cmd.contains("hi dyve") {
+            speak("ciao ghostmox")
+        } else if cmd == "aiuto" || cmd == "help" || cmd.contains("cosa puoi fare") || cmd == "comandi" {
+            speak("prova: ehi dyve apri youtube, avvia whatsapp, lancia telegram, apri discord, che ore sono, che giorno è, batteria, torcia, aiuto. Funziona anche in inglese: open whatsapp, open telegram, open discord, open x, open github, open chatgpt, open claude, open gemi hey dyve then a command, open whatsapp, open telegram, open discord, open x, open github, open chatgpt, open claude, open gemini, open gmail, open drive, open docs, open calendar, open weather, open wallet, open health, open home, search cats, flashlight on, what time is it, run shortcut name")
         } else if cmd.isEmpty {
-            speak("say something first")
+            speak("di prima qualcosa, ad esempio apri whatsapp")
         } else {
-            speak("i heard \(cmd). try help")
+            speak("ho sentito \(cmd). prova a dire aiuto")
         }
     }
 
     private func torch(on: Bool) {
         guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else {
-            speak("no flashlight here"); return
+            speak("qui non c'è la torcia"); return
         }
         do {
             try device.lockForConfiguration()
             device.torchMode = on ? .on : .off
             device.unlockForConfiguration()
-            speak(on ? "flashlight on" : "flashlight off")
-        } catch { speak("torch failed") }
+            speak(on ? "torcia accesa" : "torcia spenta")
+        } catch { speak("torcia non disponibile") }
     }
 }
 
-enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving" }; struct ContentView: View {
+enum DyveMode: String, CaseIterable { case text = "Testo"; case dyving = "Dyving" }; struct ContentView: View {
     @StateObject private var dyve = Dyve()
     @State private var typed = ""
     @State private var mode: DyveMode = .text; @State private var pulse = false
@@ -288,13 +288,13 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
                 .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 36)
             }
         }
-        .preferredColorScheme(.light).onChange(of: mode) { _, newMode in if newMode == .dyving { dyve.start() } else { dyve.stop(); dyve.reply = "text mode - type a command below" } }
+        .preferredColorScheme(.light).onChange(of: mode) { _, newMode in if newMode == .dyving { dyve.start() } else { dyve.stop(); dyve.reply = "modalità testo - scrivi un comando qui sotto (es. apri whatsapp)" } }
         .onAppear {
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { pulse = true }
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { spin = true }
         }
     }
-    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)) } }; private var header: some View {
+    private var modePicker: some View { VStack(spacing: 8) { Picker("Modalità", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)) } }; private var header: some View {
         VStack(spacing: 6) {
             Text("Welcome to DyveIOS").font(.system(size: 30, weight: .semibold, design: .rounded)).tracking(0.5).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
             EmptyView()
@@ -325,7 +325,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
                     Image(systemName: dyve.speaking ? "waveform" : (on ? "stop.fill" : "mic.fill"))
                         .font(.system(size: 30, weight: .light)).foregroundStyle(.white)
                 }
-            }.buttonStyle(.plain).accessibilityLabel(on ? "Stop wake word" : "Start wake word"); Text(dyve.debug).font(.caption2).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center).lineLimit(3)
+            }.buttonStyle(.plain).accessibilityLabel(on ? "Ferma ascolto" : "Avvia ascolto ehi dyve"); Text(dyve.debug).font(.caption2).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center).lineLimit(3)
             
         }
     }
@@ -340,7 +340,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             Button(action: runTyped) {
                 Image(systemName: "arrow.up").font(.headline.weight(.semibold)).foregroundStyle(.black)
                     .frame(width: 46, height: 46).background(blue, in: Circle()).shadow(color: blue.opacity(0.6), radius: 12)
-            }.buttonStyle(.plain).accessibilityLabel("Run typed command")
+            }.buttonStyle(.plain).accessibilityLabel("Esegui comando scritto")
         }
     }
     private func runTyped() {
