@@ -14,7 +14,7 @@ import UIKit
 // so Dyve can never hear itself and loop.
 @MainActor final class Dyve: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published var heard = ""
-    @Published var reply = "tap mic say hey dyve open youtube"
+    @Published var reply = "text mode - type a command below"
     @Published var listening = false
     @Published var armed = false
     @Published var speaking = false
@@ -296,10 +296,10 @@ import UIKit
     }
 }
 
-struct ContentView: View {
+enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving" }struct ContentView: View {
     @StateObject private var dyve = Dyve()
     @State private var typed = ""
-    @State private var pulse = false
+    @State private var mode: DyveMode = .text; @State private var pulse = false
     @State private var spin = false
     private let blue = Color(red: 0.15, green: 0.55, blue: 1.0)
     private let chips: [(String, String, String)] = [
@@ -330,7 +330,7 @@ struct ContentView: View {
         if dyve.speaking { return "SPEAKING - RECOGNITION PAUSED" }
         if dyve.armed { return "ARMED - SAY A COMMAND" }
         if dyve.listening { return "LISTENING FOR HEY DYVE" }
-        return "WAKE WORD OFF - TAP THE MIC"
+        return mode == .text ? "TEXT MODE - TYPE A COMMAND" : "DYVING MODE - TAP THE MIC FOR HEY DYVE"
     }
     var body: some View {
         ZStack {
@@ -338,25 +338,25 @@ struct ContentView: View {
             RadialGradient(colors: [blue.opacity(0.22), .black], center: .top, startRadius: 40, endRadius: 520).ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    header; orb; statusPill; micRing; transcriptCard; chipGrid; typedRow; logList
-                    Text("hey dyve open youtube - hey dyve (then a command) - open whatsapp - search cats - flashlight on - what time is it - run shortcut NAME")
+                    header; modePicker; orb; statusPill; if mode == .dyving { micRing } else { typedRow }; transcriptCard; chipGrid; logList
+                    Text(mode == .dyving ? "DYVING: hey dyve open youtube - hey dyve (then a command) - open whatsapp - search cats" : "TEXT: open youtube - open whatsapp - search cats - flashlight on - what time is it")
                         .font(.caption2).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center)
-                    Text("honest limit: ios blocks normal apps from tapping inside other apps. dyveios opens apps and runs shortcuts, it does not fake taps.")
+                    Text("dyveios opens apps directly - no shortcut fallback for app opening. ios blocks normal apps from tapping inside other apps.")
                         .font(.caption2).foregroundStyle(blue.opacity(0.75)).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 36)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.dark).onChange(of: mode) { _, newMode in if newMode == .dyving { dyve.start() } else { dyve.stop(); dyve.reply = "text mode - type a command below" } }
         .onAppear {
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { pulse = true }
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { spin = true }
         }
     }
-    private var header: some View {
+    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : .white.opacity(0.65)) } } private var header: some View {
         VStack(spacing: 6) {
             Text("DYVE").font(.system(size: 34, weight: .ultraLight, design: .rounded)).tracking(14).foregroundStyle(.white)
-            Text("V0.3 - BUILD 3 - VOICE ASSISTANT").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
+            Text("DYVEIOS - TEXT + DYVING MODES").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
         }
     }
     private var orb: some View {
@@ -429,7 +429,7 @@ struct ContentView: View {
     }
     private var typedRow: some View {
         HStack(spacing: 10) {
-            TextField("type: hey dyve open youtube", text: $typed)
+            TextField("type a command: open youtube", text: $typed)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().foregroundStyle(.white)
                 .padding(.horizontal, 16).padding(.vertical, 13)
                 .background(.white.opacity(0.05), in: Capsule())
