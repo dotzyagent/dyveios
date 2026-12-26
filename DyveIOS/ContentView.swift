@@ -132,6 +132,7 @@ private func handle(_ t: String, final: Bool) {
                                               if isImmediateCommand(t) { schedule(t, final: final); return }; if final, t.hasPrefix("open ") || t.hasPrefix("launch ") || t.hasPrefix("search ") || t.hasPrefix("run shortcut ") { schedule(t, final: final); return }; if final { restart(after: 1.2) } }; 
     
     
+    
     private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; 
     
     private func restart(after delay: Double) {
