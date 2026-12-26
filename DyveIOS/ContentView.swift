@@ -302,36 +302,6 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
     @State private var mode: DyveMode = .text; @State private var pulse = false
     @State private var spin = false
     private let blue = Color(red: 0.15, green: 0.55, blue: 1.0)
-    private let chips: [(String, String, String)] = [
-        ("YouTube", "play.rectangle", "open youtube"),
-        ("WhatsApp", "message", "open whatsapp"),
-        ("Telegram", "paperplane", "open telegram"),
-        ("Discord", "bubble.left.and.bubble.right", "open discord"),
-        ("X", "at", "open x"),
-        ("GitHub", "chevron.left.forwardslash.chevron.right", "open github"),
-        ("ChatGPT", "sparkles", "open chatgpt"),
-        ("Claude", "asterisk", "open claude"),
-        ("Gemini", "wand.and.stars", "open gemini"),
-        ("Gmail", "envelope", "open gmail"),
-        ("Drive", "folder", "open drive"),
-        ("Docs", "doc.text", "open docs"),
-        ("Calendar", "calendar", "open calendar"),
-        ("Weather", "cloud.sun", "open weather"),
-        ("Wallet", "wallet.pass", "open wallet"),
-        ("Health", "heart", "open health"),
-        ("Home", "house", "open home"),
-        ("Flashlight", "flashlight.on.fill", "flashlight on"),
-        ("Search cats", "magnifyingglass", "search cats"),
-        ("Time", "clock", "what time is it"),
-        ("Battery", "battery.75percent", "battery"),
-        ("Help", "questionmark.circle", "help"),
-    ]
-    private var status: String {
-        if dyve.speaking { return "SPEAKING - RECOGNITION PAUSED" }
-        if dyve.armed { return "ARMED - SAY A COMMAND" }
-        if dyve.listening { return "LISTENING FOR HEY DYVE" }
-        return mode == .text ? "TEXT MODE - TYPE A COMMAND" : "DYVING MODE - TAP THE MIC FOR HEY DYVE"
-    }
     var body: some View {
         ZStack {
             Color.white.ignoresSafeArea()
@@ -339,8 +309,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
                     orb; header; modePicker; VStack(spacing: 18) { if mode == .dyving { micRing } else { typedRow } }.padding(18).background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 32)).overlay(RoundedRectangle(cornerRadius: 32).stroke(.white.opacity(0.14), lineWidth: 1))
-                    EmptyView()
-                        .font(.caption2).foregroundStyle(blue.opacity(0.8)).multilineTextAlignment(.center)
+                    
                     EmptyView()
                         .font(.caption2).foregroundStyle(blue.opacity(0.75)).multilineTextAlignment(.center)
                 }
@@ -374,15 +343,6 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             }
         }.frame(height: 224).animation(.easeInOut(duration: 0.35), value: active)
     }
-    private var statusPill: some View {
-        HStack(spacing: 8) {
-            Circle().fill(dyve.speaking ? .white : blue).frame(width: 7, height: 7).shadow(color: blue, radius: 6).opacity(pulse ? 1 : 0.4)
-            Text(status).font(.caption2.weight(.semibold)).tracking(2.2).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
-        }
-        .padding(.horizontal, 16).padding(.vertical, 9)
-        .background(.white.opacity(0.7), in: Capsule())
-        .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
-    }
     private var micRing: some View {
         let on = dyve.listening || dyve.armed || dyve.speaking
         return VStack(spacing: 10) {
@@ -394,37 +354,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
                         .font(.system(size: 30, weight: .light)).foregroundStyle(.white)
                 }
             }.buttonStyle(.plain).accessibilityLabel(on ? "Stop wake word" : "Start wake word")
-            EmptyView()
-                .font(.caption).foregroundStyle(.white.opacity(0.45))
-        }
-    }
-    private var transcriptCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("HEARD").font(.caption2.weight(.semibold)).tracking(3).foregroundStyle(.white.opacity(0.4))
-            Text(dyve.heard.isEmpty ? "-" : dyve.heard).font(.body.weight(.light)).foregroundStyle(.white.opacity(0.75))
-            Text("DYVE").font(.caption2.weight(.semibold)).tracking(3).foregroundStyle(blue)
-            Text(dyve.reply).font(.title3.weight(.light)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(18)
-        .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(.white.opacity(0.09), lineWidth: 1))
-    }
-    private var chipGrid: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("COMMANDS").font(.caption2.weight(.semibold)).tracking(4).foregroundStyle(.white.opacity(0.4))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], spacing: 10) {
-                ForEach(chips, id: \.0) { chip in
-                    Button { dyve.run(chip.2) } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: chip.1).font(.footnote).foregroundStyle(blue)
-                            Text(chip.0).font(.subheadline.weight(.light)).foregroundStyle(.white).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(.white.opacity(0.045), in: Capsule())
-                        .overlay(Capsule().stroke(blue.opacity(0.28), lineWidth: 1))
-                    }.buttonStyle(.plain)
-                }
-            }
+            
         }
     }
     private var typedRow: some View {
@@ -447,17 +377,4 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
         typed = ""
         dyve.run(c)
     }
-    @ViewBuilder private var logList: some View {
-        if !dyve.log.isEmpty {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("RECENT").font(.caption2.weight(.semibold)).tracking(4).foregroundStyle(.white.opacity(0.4))
-                ForEach(Array(dyve.log.enumerated()), id: \.offset) { _, entry in
-                    HStack(spacing: 8) {
-                        Circle().fill(blue.opacity(0.7)).frame(width: 4, height: 4)
-                        Text(entry).font(.footnote.weight(.light)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
-                    }
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }
     }
-}
