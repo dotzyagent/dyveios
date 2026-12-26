@@ -120,7 +120,7 @@ import UIKit
         return nil
     }
 
-    private func isImmediateCommand(_ cmd: String) -> Bool { let apps: Set<String> = ["youtube","spotify","tiktok","instagram","roblox","whatsapp","telegram","discord","x","twitter","github","chatgpt","chat gpt","openai","claude","gemini","gmail","google mail","drive","google drive","docs","google docs","calendar","google calendar","weather","wallet","apple wallet","health","apple health","home","apple home","safari","settings","messages","maps","photos","notes","clock","files","music","camera","mail","app store","shortcuts"]; if cmd.hasPrefix("open ") { return apps.contains(String(cmd.dropFirst(5))) }; if cmd.hasPrefix("launch ") { return apps.contains(String(cmd.dropFirst(7))) }; return cmd.contains("flashlight") || cmd.contains("torch") || cmd == "what time is it" || cmd == "help" } private func handle(_ t: String, final: Bool) {
+    private func isImmediateCommand(_ cmd: String) -> Bool { let apps: Set<String> = ["youtube","spotify","tiktok","instagram","roblox","whatsapp","telegram","discord","x","twitter","github","chatgpt","chat gpt","openai","claude","gemini","gmail","google mail","drive","google drive","docs","google docs","calendar","google calendar","weather","wallet","apple wallet","health","apple health","home","apple home","safari","settings","messages","maps","photos","notes","clock","files","music","camera","mail","app store","shortcuts"]; if cmd.hasPrefix("open ") { return apps.contains(String(cmd.dropFirst(5))) }; if cmd.hasPrefix("launch ") { return apps.contains(String(cmd.dropFirst(7))) }; return cmd.contains("flashlight") || cmd.contains("torch") || cmd == "what time is it" || cmd == "help" }; private func handle(_ t: String, final: Bool) {
         if let tail = wakeTail(t) {
             if tail.isEmpty { if !armed { armed = true; reply = "yes ghostmox" } } else if isImmediateCommand(tail) { armed = false; if lastWakeCommand != tail || Date().timeIntervalSince(lastWakeAt) > 3 { lastWakeCommand = tail; lastWakeAt = Date(); run(tail) }; return }
             guard final else { return }
@@ -296,7 +296,7 @@ import UIKit
     }
 }
 
-enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving" }struct ContentView: View {
+enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving" }; struct ContentView: View {
     @StateObject private var dyve = Dyve()
     @State private var typed = ""
     @State private var mode: DyveMode = .text; @State private var pulse = false
@@ -353,7 +353,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { spin = true }
         }
     }
-    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : Color(red: 0.02, green: 0.12, blue: 0.35).opacity(0.7)) } } private var header: some View {
+    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : Color(red: 0.02, green: 0.12, blue: 0.35).opacity(0.7)) } }; private var header: some View {
         VStack(spacing: 6) {
             Text("Welcome to DyveIOS").font(.system(size: 30, weight: .semibold, design: .rounded)).tracking(0.5).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
             Text("DYVE - TEXT BY DEFAULT - DYVING FOR VOICE").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
