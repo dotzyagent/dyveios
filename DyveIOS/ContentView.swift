@@ -16,7 +16,7 @@ import UIKit
     @Published var heard = ""
     @Published var reply = "text mode - type a command below"
     @Published var listening = false
-    @Published var armed = false
+    @Published var armed = false; private var lastWakeCommand = ""; private var lastWakeAt = Date.distantPast
     @Published var speaking = false
     @Published var log: [String] = []
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
@@ -120,12 +120,12 @@ import UIKit
         return nil
     }
 
-    private func handle(_ t: String, final: Bool) {
+    private func isImmediateCommand(_ cmd: String) -> Bool { let apps: Set<String> = ["youtube","spotify","tiktok","instagram","roblox","whatsapp","telegram","discord","x","twitter","github","chatgpt","chat gpt","openai","claude","gemini","gmail","google mail","drive","google drive","docs","google docs","calendar","google calendar","weather","wallet","apple wallet","health","apple health","home","apple home","safari","settings","messages","maps","photos","notes","clock","files","music","camera","mail","app store","shortcuts"]; if cmd.hasPrefix("open ") { return apps.contains(String(cmd.dropFirst(5))) }; if cmd.hasPrefix("launch ") { return apps.contains(String(cmd.dropFirst(7))) }; return cmd.contains("flashlight") || cmd.contains("torch") || cmd == "what time is it" || cmd == "help" } private func handle(_ t: String, final: Bool) {
         if let tail = wakeTail(t) {
-            if !armed { armed = true; reply = "yes ghostmox" }
+            if tail.isEmpty { if !armed { armed = true; reply = "yes ghostmox" } } else if isImmediateCommand(tail) { armed = false; if lastWakeCommand != tail || Date().timeIntervalSince(lastWakeAt) > 3 { lastWakeCommand = tail; lastWakeAt = Date(); run(tail) }; return }
             guard final else { return }
-            if tail.isEmpty { speak("yes ghostmox") } else { armed = false; run(tail) }
-        } else if armed, final {
+            if tail.isEmpty { speak("yes ghostmox") } else { armed = false; if lastWakeCommand != tail || Date().timeIntervalSince(lastWakeAt) > 3 { lastWakeCommand = tail; lastWakeAt = Date(); run(tail) } }
+        } else if armed, isImmediateCommand(t) { armed = false; if lastWakeCommand != t || Date().timeIntervalSince(lastWakeAt) > 3 { lastWakeCommand = t; lastWakeAt = Date(); run(t) } } else if armed, final {
             armed = false
             run(t)
         } else if final, !speaking {
@@ -334,29 +334,29 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
     }
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            RadialGradient(colors: [blue.opacity(0.22), .black], center: .top, startRadius: 40, endRadius: 520).ignoresSafeArea()
+            Color.white.ignoresSafeArea()
+            LinearGradient(colors: [Color(red: 0.62, green: 0.85, blue: 1), Color(red: 0.88, green: 0.95, blue: 1), .white, Color(red: 0.9, green: 0.96, blue: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(); RadialGradient(colors: [blue.opacity(0.28), .clear], center: .top, startRadius: 10, endRadius: 380).ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 24) {
-                    header; modePicker; orb; statusPill; if mode == .dyving { micRing } else { typedRow }; transcriptCard; chipGrid; logList
+                    orb; header; modePicker; statusPill; VStack(spacing: 18) { transcriptCard; chipGrid; logList; if mode == .dyving { micRing } else { typedRow } }.padding(18).background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 32)).overlay(RoundedRectangle(cornerRadius: 32).stroke(.white.opacity(0.14), lineWidth: 1))
                     Text(mode == .dyving ? "DYVING: hey dyve open youtube - hey dyve (then a command) - open whatsapp - search cats" : "TEXT: open youtube - open whatsapp - search cats - flashlight on - what time is it")
-                        .font(.caption2).foregroundStyle(.white.opacity(0.4)).multilineTextAlignment(.center)
+                        .font(.caption2).foregroundStyle(blue.opacity(0.8)).multilineTextAlignment(.center)
                     Text("dyveios opens apps directly - no shortcut fallback for app opening. ios blocks normal apps from tapping inside other apps.")
                         .font(.caption2).foregroundStyle(blue.opacity(0.75)).multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 36)
             }
         }
-        .preferredColorScheme(.dark).onChange(of: mode) { _, newMode in if newMode == .dyving { dyve.start() } else { dyve.stop(); dyve.reply = "text mode - type a command below" } }
+        .preferredColorScheme(.light).onChange(of: mode) { _, newMode in if newMode == .dyving { dyve.start() } else { dyve.stop(); dyve.reply = "text mode - type a command below" } }
         .onAppear {
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { pulse = true }
             withAnimation(.linear(duration: 16).repeatForever(autoreverses: false)) { spin = true }
         }
     }
-    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : .white.opacity(0.65)) } } private var header: some View {
+    private var modePicker: some View { VStack(spacing: 8) { Picker("Mode", selection: $mode) { Text("Text").tag(DyveMode.text); Text("Dyving").tag(DyveMode.dyving) }.pickerStyle(.segmented).tint(blue).padding(4).background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(blue.opacity(0.55), lineWidth: 1)); Text(mode == .text ? "TEXT MODE - TYPE COMMANDS, MIC OFF" : "DYVING MODE - MIC + HEY DYVE WAKE").font(.caption2.weight(.semibold)).tracking(2).foregroundStyle(mode == .dyving ? blue : Color(red: 0.02, green: 0.12, blue: 0.35).opacity(0.7)) } } private var header: some View {
         VStack(spacing: 6) {
-            Text("DYVE").font(.system(size: 34, weight: .ultraLight, design: .rounded)).tracking(14).foregroundStyle(.white)
-            Text("DYVEIOS - TEXT + DYVING MODES").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
+            Text("Welcome to DyveIOS").font(.system(size: 30, weight: .semibold, design: .rounded)).tracking(0.5).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
+            Text("DYVE - TEXT BY DEFAULT - DYVING FOR VOICE").font(.caption2.weight(.medium)).tracking(4).foregroundStyle(blue)
         }
     }
     private var orb: some View {
@@ -365,7 +365,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
             Circle().fill(blue.opacity(active ? 0.35 : 0.18)).frame(width: 210, height: 210).blur(radius: 46).scaleEffect(pulse ? 1.08 : 0.94)
             Circle().stroke(blue.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 9])).frame(width: 196, height: 196).rotationEffect(.degrees(spin ? 360 : 0))
             Circle().stroke(.white.opacity(0.14), lineWidth: 1).frame(width: 164, height: 164)
-            Circle().fill(RadialGradient(colors: [.white, blue, Color(red: 0.02, green: 0.12, blue: 0.45)], center: .init(x: 0.38, y: 0.34), startRadius: 4, endRadius: 96))
+            ForEach(0..<8, id: \.self) { i in Capsule().fill(LinearGradient(colors: [.white, Color(red: 0.55, green: 0.82, blue: 1), Color(red: 0.62, green: 0.5, blue: 1)], startPoint: .top, endPoint: .bottom)).frame(width: 36, height: 96).offset(y: -60).rotationEffect(.degrees(Double(i) * 45 + (spin ? 24 : 0))).blur(radius: 1).opacity(active ? 0.95 : 0.8) }; Circle().fill(RadialGradient(colors: [.white, Color(red: 0.45, green: 0.8, blue: 1), blue], center: .init(x: 0.38, y: 0.34), startRadius: 4, endRadius: 96))
                 .frame(width: 138, height: 138).shadow(color: blue.opacity(active ? 0.95 : 0.55), radius: active ? 42 : 24).scaleEffect(pulse ? 1.035 : 0.985)
             Image(systemName: "star.fill").font(.system(size: 46, weight: .light)).foregroundStyle(.white).shadow(color: .white.opacity(0.9), radius: 12)
             ForEach(0..<3, id: \.self) { i in
@@ -377,10 +377,10 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
     private var statusPill: some View {
         HStack(spacing: 8) {
             Circle().fill(dyve.speaking ? .white : blue).frame(width: 7, height: 7).shadow(color: blue, radius: 6).opacity(pulse ? 1 : 0.4)
-            Text(status).font(.caption2.weight(.semibold)).tracking(2.2).foregroundStyle(.white.opacity(0.85))
+            Text(status).font(.caption2.weight(.semibold)).tracking(2.2).foregroundStyle(Color(red: 0.02, green: 0.12, blue: 0.35))
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
-        .background(.white.opacity(0.05), in: Capsule())
+        .background(.white.opacity(0.7), in: Capsule())
         .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
     }
     private var micRing: some View {
