@@ -3,7 +3,7 @@ import Speech
 import AVFoundation
 import UIKit
 
-// Dyve v0.3 (build 3) - "hey dyve" wake word while the app is open.
+// Dyve v0.4 (build 4) - "hey dyve" wake word while the app is open.
 // Tap mic to start wake listening, tap again to stop. Recognition
 // restarts continuously: a partial containing "hey dyve" arms Dyve,
 // a final with a command after the wake phrase runs it, and a bare
@@ -310,8 +310,7 @@ enum DyveMode: String, CaseIterable { case text = "Text"; case dyving = "Dyving"
                 VStack(spacing: 24) {
                     orb; header; modePicker; VStack(spacing: 18) { if mode == .dyving { micRing } else { typedRow } }.padding(18).background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 32)).overlay(RoundedRectangle(cornerRadius: 32).stroke(.white.opacity(0.14), lineWidth: 1))
                     
-                    EmptyView()
-                        .font(.caption2).foregroundStyle(blue.opacity(0.75)).multilineTextAlignment(.center)
+                    
                 }
                 .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 36)
             }
