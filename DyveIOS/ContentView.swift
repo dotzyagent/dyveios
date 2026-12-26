@@ -128,7 +128,8 @@ private func handle(_ t: String, final: Bool) {
         let t = normalize(t); if t.isEmpty { return }
     detectLang(t); if let tail = wakeTail(t) { if tail.isEmpty { if final { armed = true; speak(lang == "en" ? "yes, I'm listening" : "sì, ti ascolto") } else if !armed { armed = true; reply = lang == "en" ? "yes, I'm listening" : "sì, ti ascolto"; debug = "sentito: \(t)" } } else { armed = false; schedule(tail, final: final) }; return 
                                               if armed { if isImmediateCommand(t) || final { armed = false; schedule(t, final: final); return } }
-                                              if isImmediateCommand(t) { schedule(t, final: final); return }; if final, t.hasPrefix("open ") || t.hasPrefix("launch ") || t.hasPrefix("search ") || t.hasPrefix("run shortcut ") { schedule(t, final: final); return }; if final { restart(after: 1.2) } }; private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; 
+                                              if isImmediateCommand(t) { schedule(t, final: final); return }; if final, t.hasPrefix("open ") || t.hasPrefix("launch ") || t.hasPrefix("search ") || t.hasPrefix("run shortcut ") { schedule(t, final: final); return }; if final { restart(after: 1.2) } }; 
+    private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; 
     
     private func restart(after delay: Double) {
         guard wakeEnabled, !speaking else { return }
