@@ -138,7 +138,7 @@ import UIKit
         speaking = true; listening = false
         restartWork?.cancel(); restartWork = nil
         pauseRecognition()
-        ignoreUntil = .distantFuture; DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.speechEnded(text) }
+        ignoreUntil = .distantFuture; DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.speechEnded(s) }
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
         let u = AVSpeechUtterance(string: s)
         u.voice = AVSpeechSynthesisVoice(language: "en-US")
