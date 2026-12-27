@@ -133,7 +133,7 @@ private func handle(_ t: String, final: Bool) {
     
     
     
-    } private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; 
+    }; private func execute(_ cmd: String) { let c = normalize(cmd); if lastWakeCommand == c, Date().timeIntervalSince(lastWakeAt) <= 3 { return }; lastWakeCommand = c; lastWakeAt = Date(); debug = "run: \(c)"; run(c) }; 
     
     private func restart(after delay: Double) {
         guard wakeEnabled, !speaking else { return }
