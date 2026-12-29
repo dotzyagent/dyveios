@@ -1,6 +1,6 @@
 # DyveIOS
 
-Prototype voice control for iPhone by GhostMox + Dotzy. Free, no Pro sub, no jailbreak.
+Prototype voice control for iPhone by GhostMox + Cubey. Free, no Pro sub, no jailbreak.
 
 ## What works in v0.1
 - tap mic, on-device speech recognition when iOS supports it
